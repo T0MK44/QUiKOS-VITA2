@@ -21,10 +21,24 @@ add_executable(${PROJECT_NAME}
   src/main.c
 )
 
-target_link_libraries(${PROJECT_NAME}
-  vita2d
-  SceCtrl_stub
-  ScePower_stub
+
+target_link_libraries(QUiKOS_Vita
+    vita2d
+    png
+    jpeg
+    z
+    m
+    SceDisplay_stub
+    SceGxm_stub
+    SceSysmodule_stub
+    SceCtrl_stub
+    ScePower_stub
+    ScePgf_stub
+    ScePvf_stub
+    SceCommonDialog_stub
+    SceAppMgr_stub
+)
+
 )
 
 vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME})
