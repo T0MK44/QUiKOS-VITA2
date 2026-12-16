@@ -16,10 +16,10 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
-      - name: Prepare images
+      - name: Prepare Vita images
         run: |
           sudo apt-get update
-          sudo apt-get install -y imagemagick
+          sudo apt-get install -y ffmpeg pngquant
 
           mkdir -p sce_sys/livearea/contents
 
@@ -28,19 +28,65 @@ jobs:
           elif [ -f sce_sys/livearea/contents/bg.png ]; then
             BG="sce_sys/livearea/contents/bg.png"
           else
-            echo "FEHLER: Weder bg.png noch bg0.png gefunden!"
+            echo "FEHLER: Hintergrundbild fehlt!"
             exit 1
           fi
 
-          convert "$BG" \
-            -resize 960x544^ \
-            -gravity center \
-            -extent 960x544 \
-            PNG24:sce_sys/pic0.png
+          if [ ! -f sce_sys/icon0.png ]; then
+            echo "FEHLER: icon0.png fehlt!"
+            exit 1
+          fi
 
           if [ ! -f sce_sys/livearea/contents/startup.png ]; then
             cp "$BG" sce_sys/livearea/contents/startup.png
           fi
+
+          # App-Symbol: 128x128, indiziertes PNG
+          ffmpeg -y -i sce_sys/icon0.png \
+            -vf scale=128:128:flags=neighbor \
+            -pix_fmt ya8 /tmp/icon-middle.png
+
+          pngquant --force --output sce_sys/icon0.png /tmp/icon-middle.png
+
+          # LiveArea-Hintergrund: 840x500
+          ffmpeg -y -i "$BG" \
+            -vf scale=840:500:flags=neighbor \
+            -pix_fmt ya8 /tmp/bg-middle.png
+
+          pngquant --force --output sce_sys/livearea/contents/bg0.png /tmp/bg-middle.png
+
+          # Startup-Bild: 280x158
+          ffmpeg -y -i sce_sys/livearea/contents/startup.png \
+            -vf scale=280:158:flags=neighbor \
+            -pix_fmt ya8 /tmp/startup-middle.png
+
+          pngquant --force --output sce_sys/livearea/contents/startup.png /tmp/startup-middle.png
+
+          # pic0: 960x544 mit 256-Farben-Palette
+          ffmpeg -y -i "$BG" \
+            -vf scale=960:544:flags=neighbor \
+            -pix_fmt ya8 /tmp/pic0-middle.png
+
+          ffmpeg -y -i /tmp/pic0-middle.png \
+            -vf palettegen=max_colors=256 /tmp/palette.png
+
+          ffmpeg -y -i /tmp/pic0-middle.png \
+            -i /tmp/palette.png \
+            -filter_complex paletteuse \
+            -frames:v 1 sce_sys/pic0.png
+
+          # LiveArea-XML
+          cat > sce_sys/livearea/contents/template.xml << 'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <livearea style="a1" format-ver="01.00" content-rev="1">
+              <livearea-background>
+                  <image>bg0.png</image>
+              </livearea-background>
+              <gate>
+                  <startup-image>startup.png</startup-image>
+              </gate>
+          </livearea>
+          EOF
 
       - name: Build PS Vita VPK
         run: |
