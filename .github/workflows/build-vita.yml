@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Download project
+      - name: Checkout project
         uses: actions/checkout@v4
 
       - name: Build PS Vita VPK
@@ -24,17 +24,12 @@ jobs:
             vitasdk/vitasdk:latest \
             sh -lc '
               set -e
-
-              echo "Installing Vita2D..."
               vdpm install libvita2d
 
-              echo "Preparing LiveArea files..."
               mkdir -p sce_sys/livearea/contents
 
               if [ ! -f sce_sys/livearea/contents/bg.png ]; then
-                base64 -d > sce_sys/livearea/contents/bg.png << "EOF"
-iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL6WQAAAABJRU5ErkJggg==
-EOF
+                echo "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL6WQAAAABJRU5ErkJggg==" | base64 -d > sce_sys/livearea/contents/bg.png
               fi
 
               if [ ! -f sce_sys/livearea/contents/startup.png ]; then
@@ -45,11 +40,7 @@ EOF
                 echo "<livearea><livearea-background><image>bg.png</image></livearea-background></livearea>" > sce_sys/livearea/contents/template.xml
               fi
 
-              echo "Configuring project..."
-              cmake -S . -B build \
-                -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.cmake"
-
-              echo "Compiling..."
+              cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.cmake"
               cmake --build build --parallel
             '
 
@@ -57,5 +48,5 @@ EOF
         uses: actions/upload-artifact@v4
         with:
           name: QUiKOS-Vita
-          path: '**/*.vpk'
+          path: "**/*.vpk"
           if-no-files-found: error
