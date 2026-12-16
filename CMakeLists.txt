@@ -22,8 +22,8 @@ add_executable(QUiKOS_Vita
   src/main.c
 )
 
-target_link_libraries(QUiKOS_Vita
-  vita2d
+set(VITA_STUB_DIR "${VITASDK}/arm-vita-eabi/lib")
+set(CANDIDATE_STUBS
   SceSharedFb_stub
   SceAppMgr_stub
   SceCommonDialog_stub
@@ -36,6 +36,20 @@ target_link_libraries(QUiKOS_Vita
   SceDisplay_stub
   SceGxm_stub
   SceSysmodule_stub
+)
+
+set(VERIFIED_STUBS)
+foreach(stub IN LISTS CANDIDATE_STUBS)
+  if(EXISTS "${VITA_STUB_DIR}/lib${stub}.a")
+    list(APPEND VERIFIED_STUBS ${stub})
+  else()
+    message(STATUS "Skipping missing stub library: lib${stub}.a")
+  endif()
+endforeach()
+
+target_link_libraries(QUiKOS_Vita
+  vita2d
+  ${VERIFIED_STUBS}
   png
   z
   m
