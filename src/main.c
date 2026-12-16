@@ -406,6 +406,19 @@ static void save_profile_edit(void) {
 }
 
 /* Zeichenhilfen */
+static void draw_filled_triangle(float x0, float y0, float x1, float y1, float x2, float y2, unsigned int col) {
+    vita2d_color_vertex *verts = (vita2d_color_vertex *)vita2d_pool_memalign(3 * sizeof(vita2d_color_vertex), sizeof(vita2d_color_vertex));
+    if (!verts) return;
+    verts[0].x = x0; verts[0].y = y0; verts[0].z = 0.5f; verts[0].color = col;
+    verts[1].x = x1; verts[1].y = y1; verts[1].z = 0.5f; verts[1].color = col;
+    verts[2].x = x2; verts[2].y = y2; verts[2].z = 0.5f; verts[2].color = col;
+    vita2d_draw_array(SCE_GXM_TRIANGLES, verts, 3);
+}
+
+static void reset_clip_fullscreen(void) {
+    vita2d_set_clip_rectangle(0, 0, (int)SCREEN_W, (int)SCREEN_H);
+}
+
 static void draw_rect_outline(float x, float y, float w, float h, float t, unsigned int col) {
     vita2d_draw_rectangle(x, y, w, t, col);
     vita2d_draw_rectangle(x, y + h - t, w, t, col);
@@ -418,7 +431,7 @@ static void draw_filled_circle(float cx, float cy, float r, unsigned int col) {
     for (int i = 0; i < segs; i++) {
         float a0 = (2.0f * (float)M_PI * i) / segs;
         float a1 = (2.0f * (float)M_PI * (i + 1)) / segs;
-        vita2d_draw_triangle_fill(
+        draw_filled_triangle(
             cx, cy,
             cx + cosf(a0) * r, cy + sinf(a0) * r,
             cx + cosf(a1) * r, cy + sinf(a1) * r,
@@ -438,8 +451,8 @@ static void draw_circle_ring(float cx, float cy, float r, float thickness, unsig
         float x1o = cx + cosf(a1) * r,  y1o = cy + sinf(a1) * r;
         float x0i = cx + cosf(a0) * r_in, y0i = cy + sinf(a0) * r_in;
         float x1i = cx + cosf(a1) * r_in, y1i = cy + sinf(a1) * r_in;
-        vita2d_draw_triangle_fill(x0o, y0o, x1o, y1o, x1i, y1i, col);
-        vita2d_draw_triangle_fill(x0o, y0o, x1i, y1i, x0i, y0i, col);
+        draw_filled_triangle(x0o, y0o, x1o, y1o, x1i, y1i, col);
+        draw_filled_triangle(x0o, y0o, x1i, y1i, x0i, y0i, col);
     }
 }
 
@@ -457,8 +470,8 @@ static void draw_ellipse_ring(float cx, float cy, float rx, float ry, float thic
         float x1o = cx + cosf(a1) * rx,  y1o = cy + sinf(a1) * ry;
         float x0i = cx + cosf(a0) * rxi, y0i = cy + sinf(a0) * ryi;
         float x1i = cx + cosf(a1) * rxi, y1i = cy + sinf(a1) * ryi;
-        vita2d_draw_triangle_fill(x0o, y0o, x1o, y1o, x1i, y1i, col);
-        vita2d_draw_triangle_fill(x0o, y0o, x1i, y1i, x0i, y0i, col);
+        draw_filled_triangle(x0o, y0o, x1o, y1o, x1i, y1i, col);
+        draw_filled_triangle(x0o, y0o, x1i, y1i, x0i, y0i, col);
     }
 }
 
@@ -500,7 +513,7 @@ static void draw_heart_icon(float cx, float cy, float size, bool filled, unsigne
     if (filled) {
         draw_filled_circle(cx - s * 0.85f, cy - s * 0.35f, s * 0.95f, col);
         draw_filled_circle(cx + s * 0.85f, cy - s * 0.35f, s * 0.95f, col);
-        vita2d_draw_triangle_fill(cx - s * 1.75f, cy - s * 0.1f, cx + s * 1.75f, cy - s * 0.1f, cx, cy + s * 1.85f, col);
+        draw_filled_triangle(cx - s * 1.75f, cy - s * 0.1f, cx + s * 1.75f, cy - s * 0.1f, cx, cy + s * 1.85f, col);
     } else {
         draw_circle_ring(cx - s * 0.85f, cy - s * 0.35f, s * 0.95f, 1.5f, col);
         draw_circle_ring(cx + s * 0.85f, cy - s * 0.35f, s * 0.95f, 1.5f, col);
@@ -511,7 +524,7 @@ static void draw_heart_icon(float cx, float cy, float size, bool filled, unsigne
 
 static void draw_play_triangle(float cx, float cy, float r, unsigned int col) {
     float dx = r * 0.16f;
-    vita2d_draw_triangle_fill(
+    draw_filled_triangle(
         cx - r * 0.42f + dx, cy - r * 0.52f,
         cx - r * 0.42f + dx, cy + r * 0.52f,
         cx + r * 0.58f + dx, cy,
@@ -549,13 +562,13 @@ static void draw_filter_glyph(int filter_id, float cx, float cy, unsigned int co
             vita2d_draw_rectangle(cx - 4.5f, cy - 6.0f, 9.0f, 5.5f, col);
             break;
         case FILTER_ACTION:
-            vita2d_draw_triangle_fill(cx + 1.5f, cy - 7.5f, cx - 5.0f, cy + 0.5f, cx + 0.5f, cy + 0.5f, col);
-            vita2d_draw_triangle_fill(cx - 1.5f, cy + 7.5f, cx + 5.0f, cy - 0.5f, cx - 0.5f, cy - 0.5f, col);
+            draw_filled_triangle(cx + 1.5f, cy - 7.5f, cx - 5.0f, cy + 0.5f, cx + 0.5f, cy + 0.5f, col);
+            draw_filled_triangle(cx - 1.5f, cy + 7.5f, cx + 5.0f, cy - 0.5f, cx - 0.5f, cy - 0.5f, col);
             break;
         case FILTER_ADVENTURE:
         default:
             draw_circle_ring(cx, cy, 6.5f, 1.2f, col);
-            vita2d_draw_triangle_fill(cx + 3.0f, cy - 3.0f, cx - 1.5f, cy - 1.0f, cx + 1.0f, cy + 1.5f, col);
+            draw_filled_triangle(cx + 3.0f, cy - 3.0f, cx - 1.5f, cy - 1.0f, cx + 1.0f, cy + 1.5f, col);
             break;
     }
 }
@@ -596,7 +609,7 @@ static void draw_game_emblem(EmblemType emb, float cx, float cy, float scale) {
         case EMBLEM_STARBURST: {
             for (int i = 0; i < 8; i++) {
                 float a = (2.0f * (float)M_PI * i) / 8.0f;
-                vita2d_draw_triangle_fill(
+                draw_filled_triangle(
                     cx + cosf(a - 0.18f) * r * 0.25f, cy + sinf(a - 0.18f) * r * 0.25f,
                     cx + cosf(a + 0.18f) * r * 0.25f, cy + sinf(a + 0.18f) * r * 0.25f,
                     cx + cosf(a) * r, cy + sinf(a) * r,
@@ -616,7 +629,7 @@ static void draw_game_emblem(EmblemType emb, float cx, float cy, float scale) {
         case EMBLEM_SUNBURST: {
             for (int i = 0; i < 12; i++) {
                 float a = (2.0f * (float)M_PI * i) / 12.0f;
-                vita2d_draw_triangle_fill(
+                draw_filled_triangle(
                     cx + cosf(a - 0.14f) * r * 0.25f, cy + sinf(a - 0.14f) * r * 0.25f,
                     cx + cosf(a + 0.14f) * r * 0.25f, cy + sinf(a + 0.14f) * r * 0.25f,
                     cx + cosf(a) * r, cy + sinf(a) * r,
@@ -653,7 +666,7 @@ static void draw_game_artwork(const GameItem *g, float x, float y, float w, floa
 
             vita2d_set_clip_rectangle((int)x, (int)y, (int)(x + w), (int)(y + h));
             vita2d_draw_texture_scale(g->tex, ox, oy, sc, sc);
-            vita2d_disable_clip_rectangle();
+            reset_clip_fullscreen();
         }
     } else if (g->emblem != EMBLEM_NONE) {
         draw_game_emblem(g->emblem, x + w * 0.5f, y + h * 0.46f, emblem_scale);
@@ -672,7 +685,7 @@ static void draw_avatar_circle(float cx, float cy, float r, bool custom, unsigne
         float sy = (th > 0) ? (d / th) : 1.0f;
         vita2d_set_clip_rectangle((int)(cx - r), (int)(cy - r), (int)(cx + r), (int)(cy + r));
         vita2d_draw_texture_scale(g_avatar_tex, cx - r, cy - r, sx, sy);
-        vita2d_disable_clip_rectangle();
+        reset_clip_fullscreen();
     } else if (custom) {
         draw_filled_circle(cx, cy, r, RGBA8(0x3A, 0x35, 0x2F, 0xFF));
         vita2d_draw_rectangle(cx - r * 0.6f, cy - r * 0.1f, r * 1.2f, r * 0.7f, RGBA8(0x21, 0x1E, 0x1A, 0xFF));
@@ -697,18 +710,15 @@ static void draw_boot_screen(void) {
 
     vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, COL_BG_BLACK);
 
-    /* Sanfter korallfarbener Schimmer in der Mitte */
     draw_ellipse_ring(cx, cy, 118.0f, 34.0f, 24.0f, RGBA8(0xFF, 0x9A, 0x8E, 0x10));
     draw_ellipse_ring(cx, cy, 94.0f,  24.0f, 18.0f, RGBA8(0xFF, 0x9A, 0x8E, 0x16));
 
-    /* Äußeres und inneres Oval */
     draw_ellipse_ring(cx, cy, 188.0f, 47.0f, 1.2f, RGBA8(0xFF, 0x9A, 0x8E, 0x88));
     draw_ellipse_ring(cx, cy, 182.0f, 43.0f, 0.9f, RGBA8(0xFF, 0x9A, 0x8E, 0x24));
 
-    /* QUiK OS Emblem */
     float r = 34.0f;
     draw_circle_ring(cx - 24.0f, cy, r, 6.2f, COL_TEXT_WHITE);
-    vita2d_draw_triangle_fill(
+    draw_filled_triangle(
         cx - 10.0f, cy + r - 6.0f,
         cx + 8.0f,  cy + r + 2.0f,
         cx - 22.0f, cy + r + 2.0f,
@@ -719,17 +729,16 @@ static void draw_boot_screen(void) {
     float sy = cy;
     float d = 15.0f;
     float w = 5.0f;
-    vita2d_draw_triangle_fill(sx, sy - d, sx - w, sy, sx + w, sy, COL_TEXT_WHITE);
-    vita2d_draw_triangle_fill(sx, sy + d, sx - w, sy, sx + w, sy, COL_TEXT_WHITE);
-    vita2d_draw_triangle_fill(sx - d, sy, sx, sy - w, sx, sy + w, COL_TEXT_WHITE);
-    vita2d_draw_triangle_fill(sx + d, sy, sx, sy - w, sx, sy + w, COL_TEXT_WHITE);
+    draw_filled_triangle(sx, sy - d, sx - w, sy, sx + w, sy, COL_TEXT_WHITE);
+    draw_filled_triangle(sx, sy + d, sx - w, sy, sx + w, sy, COL_TEXT_WHITE);
+    draw_filled_triangle(sx - d, sy, sx, sy - w, sx, sy + w, COL_TEXT_WHITE);
+    draw_filled_triangle(sx + d, sy, sx, sy - w, sx, sy + w, COL_TEXT_WHITE);
 
     if (g_pgf) {
         vita2d_pgf_draw_text(g_pgf, (int)(cx + 16.0f), (int)(cy - 2.0f), COL_TEXT_WHITE, 1.38f, "UiK");
         vita2d_pgf_draw_text(g_pgf, (int)(cx + 16.0f), (int)(cy + 28.0f), COL_TEXT_WHITE, 1.55f, "OS");
     }
 
-    /* Fortschrittsbalken unten am Oval */
     float progress = (float)g_boot_frames / (float)BOOT_DURATION_FRAMES;
     if (progress < 0.0f) progress = 0.0f;
     if (progress > 1.0f) progress = 1.0f;
@@ -741,7 +750,6 @@ static void draw_boot_screen(void) {
     vita2d_draw_rectangle(bar_x, bar_y, bar_track_w, bar_h, RGBA8(0xFF, 0x9A, 0x8E, 0x26));
     vita2d_draw_rectangle(bar_x, bar_y, bar_track_w * progress, bar_h, COL_ACCENT_CORAL);
 
-    /* "Überspringen >" unten rechts */
     if (g_pgf) {
         const char *skip_lbl = "Ueberspringen >";
         int tw = vita2d_pgf_text_width(g_pgf, 0.68f, skip_lbl);
@@ -809,8 +817,8 @@ static void draw_bottom_bar(void) {
         float k1 = 0.5f - 0.5f * cosf(t1 * 2.0f * (float)M_PI);
         float y0 = base_y - arch_h * k0;
         float y1 = base_y - arch_h * k1;
-        vita2d_draw_triangle_fill(x0, y0, x1, y1, x1, SCREEN_H - 18.0f, RGBA8(0x0D, 0x0D, 0x10, 0xF5));
-        vita2d_draw_triangle_fill(x0, y0, x1, SCREEN_H - 18.0f, x0, SCREEN_H - 18.0f, RGBA8(0x0D, 0x0D, 0x10, 0xF5));
+        draw_filled_triangle(x0, y0, x1, y1, x1, SCREEN_H - 18.0f, RGBA8(0x0D, 0x0D, 0x10, 0xF5));
+        draw_filled_triangle(x0, y0, x1, SCREEN_H - 18.0f, x0, SCREEN_H - 18.0f, RGBA8(0x0D, 0x0D, 0x10, 0xF5));
         vita2d_draw_line(x0, y0, x1, y1, COL_BORDER_SUBTLE);
     }
 
@@ -997,7 +1005,7 @@ static void draw_library_screen(void) {
         }
     }
 
-    vita2d_disable_clip_rectangle();
+    reset_clip_fullscreen();
 }
 
 /* Profil-Dropdown */
