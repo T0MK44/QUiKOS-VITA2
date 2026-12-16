@@ -39,7 +39,7 @@ target_link_libraries(QUiKOS_Vita
     SceAppMgr_stub
 )
 
-)
+
 
 vita_create_self(${PROJECT_NAME}.self ${PROJECT_NAME})
 
