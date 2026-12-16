@@ -1,4 +1,3 @@
-
 name: Build QUiK OS for PS Vita
 
 on:
@@ -18,6 +17,7 @@ jobs:
 
       - name: Prepare Vita images
         run: |
+          set -e
           sudo apt-get update
           sudo apt-get install -y ffmpeg pngquant
 
@@ -97,6 +97,8 @@ jobs:
             sh -lc '
               set -e
               vdpm install libvita2d
+
+              ls -1 /usr/local/vitasdk/arm-vita-eabi/lib/libSce*stub.a | grep -iE "shared|appmgr|dialog|pgf|font" || true
 
               rm -rf build
 
