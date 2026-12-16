@@ -49,10 +49,10 @@ vita_create_vpk(${PROJECT_NAME}.vpk ${VITA_TITLEID} ${PROJECT_NAME}.self
     NAME ${VITA_APP_NAME}
 
     FILE sce_sys/icon0.png sce_sys/icon0.png
-    FILE sce_sys/pic0.png sce_sys/pic0.png
-    FILE sce_sys/livearea/contents/bg0.png sce_sys/livearea/contents/bg0.png
-    FILE sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
-    FILE sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
+FILE sce_sys/pic0.png sce_sys/pic0.png
+FILE sce_sys/livearea/contents/bg0.png sce_sys/livearea/contents/bg0.png
+FILE sce_sys/livearea/contents/startup.png sce_sys/livearea/contents/startup.png
+FILE sce_sys/livearea/contents/template.xml sce_sys/livearea/contents/template.xml
 
     FILE assets/quik-os-logo-white.png assets/quik-os-logo-white.png
     FILE assets/orbit-0.png assets/orbit-0.png
