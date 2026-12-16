@@ -1,4 +1,5 @@
 #include <psp2/ctrl.h>
+#include <psp2/gxm.h>
 #include <psp2/kernel/processmgr.h>
 #include <psp2/power.h>
 #include <psp2/rtc.h>
