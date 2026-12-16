@@ -33,10 +33,10 @@
 
 /* Farben im QUiK-OS-Stil (RGBA8888) */
 #define COL_BG_BLACK      RGBA8(0x06, 0x06, 0x08, 0xFF)
-#define COL_SURFACE_DARK  RGBA8(0x11, 0x11, 0x14, 0xFA)
-#define COL_SURFACE_CARD  RGBA8(0x16, 0x16, 0x1A, 0xFC)
-#define COL_SURFACE_CHIP  RGBA8(0x18, 0x18, 0x1D, 0xF0)
-#define COL_BORDER_SUBTLE RGBA8(0x2D, 0x2D, 0x36, 0xFF)
+#define COL_SURFACE_DARK  RGBA8(0x11, 0x11, 0x15, 0xFC)
+#define COL_SURFACE_CARD  RGBA8(0x16, 0x16, 0x1B, 0xFC)
+#define COL_SURFACE_CHIP  RGBA8(0x19, 0x19, 0x1F, 0xF5)
+#define COL_BORDER_SUBTLE RGBA8(0x32, 0x32, 0x3C, 0xFF)
 #define COL_BORDER_LIGHT  RGBA8(0xE8, 0xE8, 0xEE, 0xE8)
 #define COL_ACCENT_CORAL  RGBA8(0xFF, 0x9A, 0x8E, 0xFF)
 #define COL_TEXT_WHITE    RGBA8(0xF8, 0xF8, 0xFC, 0xFF)
@@ -401,15 +401,15 @@ static int grid_cols(GridMode m) {
 
 static float grid_card_height(GridMode m) {
     switch (m) {
-        case GRID_5X5: return 152.0f;
-        case GRID_3X3: return 212.0f;
-        case GRID_2X2: return 260.0f;
-        default:       return 152.0f;
+        case GRID_5X5: return 134.0f;
+        case GRID_3X3: return 168.0f;
+        case GRID_2X2: return 196.0f;
+        default:       return 134.0f;
     }
 }
 
 static float grid_gap(GridMode m) {
-    return (m == GRID_5X5) ? 14.0f : 18.0f;
+    return (m == GRID_5X5) ? 12.0f : 16.0f;
 }
 
 static int collect_filtered_indices(int *out_indices, int max_out) {
@@ -426,8 +426,8 @@ static void clamp_library_scroll(int item_count) {
     int cols = grid_cols(g_grid_mode);
     float card_h = grid_card_height(g_grid_mode);
     float gap = grid_gap(g_grid_mode);
-    float grid_top = 186.0f;
-    float grid_bottom = SCREEN_H - 42.0f;
+    float grid_top = 172.0f;
+    float grid_bottom = SCREEN_H - 52.0f;
     float view_h = grid_bottom - grid_top;
 
     int rows = (item_count + cols - 1) / cols;
@@ -461,6 +461,7 @@ static void save_profile_edit(void) {
 
 /* Zeichenhilfen */
 static void draw_filled_triangle(float x0, float y0, float x1, float y1, float x2, float y2, unsigned int col) {
+    if ((col & 0xFF) == 0) return;
     vita2d_color_vertex *verts = (vita2d_color_vertex *)vita2d_pool_memalign(
         3 * sizeof(vita2d_color_vertex),
         sizeof(vita2d_color_vertex)
@@ -477,6 +478,7 @@ static void reset_clip_fullscreen(void) {
 }
 
 static void draw_rect_outline(float x, float y, float w, float h, float t, unsigned int col) {
+    if ((col & 0xFF) == 0) return;
     vita2d_draw_rectangle(x, y, w, t, col);
     vita2d_draw_rectangle(x, y + h - t, w, t, col);
     vita2d_draw_rectangle(x, y + t, t, h - 2.0f * t, col);
@@ -484,7 +486,8 @@ static void draw_rect_outline(float x, float y, float w, float h, float t, unsig
 }
 
 static void draw_filled_circle(float cx, float cy, float r, unsigned int col) {
-    const int segs = 28;
+    if ((col & 0xFF) == 0 || r <= 0.1f) return;
+    const int segs = 24;
     for (int i = 0; i < segs; i++) {
         float a0 = (2.0f * (float)M_PI * i) / segs;
         float a1 = (2.0f * (float)M_PI * (i + 1)) / segs;
@@ -498,7 +501,8 @@ static void draw_filled_circle(float cx, float cy, float r, unsigned int col) {
 }
 
 static void draw_circle_ring(float cx, float cy, float r, float thickness, unsigned int col) {
-    const int segs = 32;
+    if ((col & 0xFF) == 0 || r <= 0.1f) return;
+    const int segs = 28;
     float r_in = r - thickness;
     if (r_in < 0.0f) r_in = 0.0f;
     for (int i = 0; i < segs; i++) {
@@ -514,7 +518,8 @@ static void draw_circle_ring(float cx, float cy, float r, float thickness, unsig
 }
 
 static void draw_ellipse_ring(float cx, float cy, float rx, float ry, float thickness, unsigned int col) {
-    const int segs = 72;
+    if ((col & 0xFF) == 0) return;
+    const int segs = 64;
     float rxi = rx - thickness;
     float ryi = ry - thickness;
     if (rxi < 1.0f) rxi = 1.0f;
@@ -532,31 +537,34 @@ static void draw_ellipse_ring(float cx, float cy, float rx, float ry, float thic
     }
 }
 
+/* Saubere abgerundete Box ohne ueberlappende Artefakte */
 static void draw_round_box(float x, float y, float w, float h, float r, unsigned int fill, unsigned int border) {
     float rad = r;
     if (rad * 2.0f > w) rad = w * 0.5f;
     if (rad * 2.0f > h) rad = h * 0.5f;
     if (rad < 1.0f) rad = 1.0f;
 
-    if (border != 0) {
-        vita2d_draw_rectangle(x + rad, y, w - 2.0f * rad, h, border);
-        vita2d_draw_rectangle(x, y + rad, w, h - 2.0f * rad, border);
-        draw_filled_circle(x + rad, y + rad, rad, border);
-        draw_filled_circle(x + w - rad, y + rad, rad, border);
-        draw_filled_circle(x + rad, y + h - rad, rad, border);
-        draw_filled_circle(x + w - rad, y + h - rad, rad, border);
+    if ((fill & 0xFF) != 0) {
+        vita2d_draw_rectangle(x + rad, y, w - 2.0f * rad, h, fill);
+        vita2d_draw_rectangle(x, y + rad, rad, h - 2.0f * rad, fill);
+        vita2d_draw_rectangle(x + w - rad, y + rad, rad, h - 2.0f * rad, fill);
+        draw_filled_circle(x + rad, y + rad, rad, fill);
+        draw_filled_circle(x + w - rad, y + rad, rad, fill);
+        draw_filled_circle(x + rad, y + h - rad, rad, fill);
+        draw_filled_circle(x + w - rad, y + h - rad, rad, fill);
     }
 
-    float t = (border != 0) ? 1.5f : 0.0f;
-    float ix = x + t, iy = y + t, iw = w - 2.0f * t, ih = h - 2.0f * t;
-    float ir = (rad > t) ? (rad - t) : 1.0f;
-
-    vita2d_draw_rectangle(ix + ir, iy, iw - 2.0f * ir, ih, fill);
-    vita2d_draw_rectangle(ix, iy + ir, iw, ih - 2.0f * ir, fill);
-    draw_filled_circle(ix + ir, iy + ir, ir, fill);
-    draw_filled_circle(ix + iw - ir, iy + ir, ir, fill);
-    draw_filled_circle(ix + ir, iy + ih - ir, ir, fill);
-    draw_filled_circle(ix + iw - ir, iy + ih - ir, ir, fill);
+    if ((border & 0xFF) != 0) {
+        float t = 1.5f;
+        vita2d_draw_rectangle(x + rad, y, w - 2.0f * rad, t, border);
+        vita2d_draw_rectangle(x + rad, y + h - t, w - 2.0f * rad, t, border);
+        vita2d_draw_rectangle(x, y + rad, t, h - 2.0f * rad, border);
+        vita2d_draw_rectangle(x + w - t, y + rad, t, h - 2.0f * rad, border);
+        draw_circle_ring(x + rad, y + rad, rad, t, border);
+        draw_circle_ring(x + w - rad, y + rad, rad, t, border);
+        draw_circle_ring(x + rad, y + h - rad, rad, t, border);
+        draw_circle_ring(x + w - rad, y + h - rad, rad, t, border);
+    }
 }
 
 static void draw_pgf_centered(float cx, float y, float scale, unsigned int col, const char *text) {
@@ -592,7 +600,7 @@ static void draw_play_triangle(float cx, float cy, float r, unsigned int col) {
 static void draw_filter_glyph(int filter_id, float cx, float cy, unsigned int col) {
     switch (filter_id) {
         case FILTER_ALL: {
-            float s = 4.2f, gap = 2.0f;
+            float s = 4.0f, gap = 2.0f;
             float x0 = cx - s - gap * 0.5f, y0 = cy - s - gap * 0.5f;
             vita2d_draw_rectangle(x0, y0, s, s, col);
             vita2d_draw_rectangle(x0 + s + gap, y0, s, s, col);
@@ -601,7 +609,7 @@ static void draw_filter_glyph(int filter_id, float cx, float cy, unsigned int co
             break;
         }
         case FILTER_FAVORITES:
-            draw_heart_icon(cx, cy + 0.5f, 11.5f, false, col);
+            draw_heart_icon(cx, cy + 0.5f, 11.0f, false, col);
             break;
         case FILTER_SHOOTER:
             draw_circle_ring(cx, cy, 6.5f, 1.3f, col);
@@ -632,7 +640,7 @@ static void draw_filter_glyph(int filter_id, float cx, float cy, unsigned int co
 
 static void draw_game_emblem(EmblemType emb, float cx, float cy, float scale) {
     unsigned int col = RGBA8(0xE8, 0xE6, 0xE0, 0xE8);
-    float r = 15.0f * scale;
+    float r = 14.0f * scale;
     if (r < 6.0f) r = 6.0f;
 
     switch (emb) {
@@ -707,7 +715,17 @@ static void draw_game_emblem(EmblemType emb, float cx, float cy, float scale) {
 
 static void draw_game_artwork(const GameItem *g, float x, float y, float w, float h, unsigned int tint, float emblem_scale) {
     (void)tint;
-    draw_round_box(x, y, w, h, 10.0f, g->card_grad_col, 0);
+    int cx0 = (int)floorf(x);
+    int cy0 = (int)floorf(y);
+    int cx1 = (int)ceilf(x + w);
+    int cy1 = (int)ceilf(y + h);
+    if (cx0 < 0) cx0 = 0;
+    if (cy0 < 0) cy0 = 0;
+    if (cx1 > (int)SCREEN_W) cx1 = (int)SCREEN_W;
+    if (cy1 > (int)SCREEN_H) cy1 = (int)SCREEN_H;
+
+    vita2d_set_clip_rectangle(cx0, cy0, cx1, cy1);
+    vita2d_draw_rectangle(x, y, w, h, g->card_grad_col);
 
     if (g->tex) {
         int tw = vita2d_texture_get_width(g->tex);
@@ -720,17 +738,15 @@ static void draw_game_artwork(const GameItem *g, float x, float y, float w, floa
             float draw_h = th * sc;
             float ox = x + (w - draw_w) * 0.5f;
             float oy = y + (h - draw_h) * 0.36f;
-
-            vita2d_set_clip_rectangle((int)x, (int)y, (int)(x + w), (int)(y + h));
             vita2d_draw_texture_scale(g->tex, ox, oy, sc, sc);
-            reset_clip_fullscreen();
         }
     } else if (g->emblem != EMBLEM_NONE) {
-        draw_game_emblem(g->emblem, x + w * 0.5f, y + h * 0.45f, emblem_scale);
+        draw_game_emblem(g->emblem, x + w * 0.5f, y + h * 0.44f, emblem_scale);
     }
 
-    vita2d_draw_rectangle(x, y + h * 0.60f, w, h * 0.40f, RGBA8(0x06, 0x06, 0x08, 0xB0));
-    vita2d_draw_rectangle(x, y + h * 0.78f, w, h * 0.22f, RGBA8(0x06, 0x06, 0x08, 0xE5));
+    vita2d_draw_rectangle(x, y + h * 0.62f, w, h * 0.38f, RGBA8(0x06, 0x06, 0x08, 0xA8));
+    vita2d_draw_rectangle(x, y + h * 0.78f, w, h * 0.22f, RGBA8(0x06, 0x06, 0x08, 0xDF));
+    reset_clip_fullscreen();
 }
 
 static void draw_avatar_circle(float cx, float cy, float r, bool custom, unsigned int border_col) {
@@ -760,7 +776,7 @@ static void draw_avatar_circle(float cx, float cy, float r, bool custom, unsigne
     }
 }
 
-/* Boot-Screen (960 x 544 zentriert) */
+/* Boot-Screen */
 static void draw_boot_screen(void) {
     float cx = SCREEN_W * 0.5f;
     float cy = SCREEN_H * 0.5f;
@@ -814,9 +830,9 @@ static void draw_boot_screen(void) {
     }
 }
 
-/* Kopfzeile (960 px Breite) */
+/* Kopfzeile */
 static void draw_top_bar(void) {
-    float px = 28.0f, py = 16.0f, pr = 17.0f;
+    float px = 28.0f, py = 14.0f, pr = 16.0f;
     draw_avatar_circle(px + pr, py + pr, pr, g_profiles[g_active_profile].has_custom_avatar, COL_BORDER_LIGHT);
     if (g_pgf) {
         vita2d_pgf_draw_text(g_pgf, (int)(px + pr * 2.0f + 8.0f), (int)(py + pr + 5.0f), COL_TEXT_MUTED, 0.78f, "v");
@@ -829,25 +845,25 @@ static void draw_top_bar(void) {
     snprintf(time_buf, sizeof(time_buf), "%02d:%02d", now.hour, now.minute);
     snprintf(date_buf, sizeof(date_buf), "%02d.%02d.%04d", now.day, now.month, now.year);
 
-    draw_pgf_centered(SCREEN_W * 0.5f, 27.0f, 1.12f, COL_TEXT_WHITE, time_buf);
-    draw_pgf_centered(SCREEN_W * 0.5f, 44.0f, 0.72f, COL_TEXT_MUTED, date_buf);
+    draw_pgf_centered(SCREEN_W * 0.5f, 25.0f, 1.08f, COL_TEXT_WHITE, time_buf);
+    draw_pgf_centered(SCREEN_W * 0.5f, 41.0f, 0.68f, COL_TEXT_MUTED, date_buf);
 
     int batt = scePowerGetBatteryLifePercent();
     if (batt < 0) batt = 100;
-    float bx = SCREEN_W - 118.0f, by = 24.0f;
+    float bx = SCREEN_W - 118.0f, by = 22.0f;
     draw_rect_outline(bx, by, 18.0f, 10.0f, 1.3f, COL_TEXT_MUTED);
     vita2d_draw_rectangle(bx + 18.0f, by + 3.0f, 2.5f, 4.0f, COL_TEXT_MUTED);
     float fill_w = (14.0f * batt) / 100.0f;
     if (fill_w < 1.0f) fill_w = 1.0f;
     vita2d_draw_rectangle(bx + 2.0f, by + 2.0f, fill_w, 6.0f, COL_TEXT_MUTED);
 
-    float wx = SCREEN_W - 82.0f, wy = 34.0f;
+    float wx = SCREEN_W - 82.0f, wy = 32.0f;
     draw_circle_ring(wx, wy, 8.0f, 1.3f, COL_TEXT_MUTED);
     draw_circle_ring(wx, wy, 5.0f, 1.3f, COL_TEXT_MUTED);
     draw_filled_circle(wx, wy, 1.8f, COL_TEXT_MUTED);
     vita2d_draw_rectangle(wx - 10.0f, wy, 20.0f, 10.0f, COL_BG_BLACK);
 
-    float ax = SCREEN_W - 60.0f, ay = 16.0f, ar = 17.0f;
+    float ax = SCREEN_W - 60.0f, ay = 14.0f, ar = 16.0f;
     unsigned int aborder = g_apps_drawer_open ? COL_ACCENT_CORAL : COL_BORDER_LIGHT;
     draw_filled_circle(ax + ar, ay + ar, ar, COL_SURFACE_CHIP);
     draw_circle_ring(ax + ar, ay + ar, ar, 1.5f, aborder);
@@ -861,9 +877,9 @@ static void draw_bottom_bar(void) {
     float cx = SCREEN_W * 0.5f;
     float base_y = SCREEN_H - 22.0f;
 
-    const int steps = 64;
-    float arch_w = 290.0f;
-    float arch_h = 44.0f;
+    const int steps = 56;
+    float arch_w = 270.0f;
+    float arch_h = 34.0f;
     for (int i = 0; i < steps; i++) {
         float t0 = (float)i / steps;
         float t1 = (float)(i + 1) / steps;
@@ -873,15 +889,15 @@ static void draw_bottom_bar(void) {
         float k1 = 0.5f - 0.5f * cosf(t1 * 2.0f * (float)M_PI);
         float y0 = base_y - arch_h * k0;
         float y1 = base_y - arch_h * k1;
-        draw_filled_triangle(x0, y0, x1, y1, x1, SCREEN_H - 18.0f, RGBA8(0x0D, 0x0D, 0x10, 0xF5));
-        draw_filled_triangle(x0, y0, x1, SCREEN_H - 18.0f, x0, SCREEN_H - 18.0f, RGBA8(0x0D, 0x0D, 0x10, 0xF5));
+        draw_filled_triangle(x0, y0, x1, y1, x1, SCREEN_H - 18.0f, RGBA8(0x0A, 0x0A, 0x0D, 0xF5));
+        draw_filled_triangle(x0, y0, x1, SCREEN_H - 18.0f, x0, SCREEN_H - 18.0f, RGBA8(0x0A, 0x0A, 0x0D, 0xF5));
         vita2d_draw_line(x0, y0, x1, y1, COL_BORDER_SUBTLE);
     }
 
     if (g_screen == SCREEN_HOME) {
         float bw = 112.0f, bh = 30.0f;
         float bx = cx - bw * 0.5f;
-        float by = base_y - arch_h + 6.0f;
+        float by = base_y - arch_h + 2.0f;
         draw_round_box(bx, by, bw, bh, 15.0f, COL_SURFACE_CARD, COL_BORDER_LIGHT);
         draw_filter_glyph(FILTER_ALL, bx + 20.0f, by + bh * 0.5f, COL_ACCENT_CORAL);
         if (g_pgf) {
@@ -889,22 +905,22 @@ static void draw_bottom_bar(void) {
         }
     }
 
-    float ly = SCREEN_H - 10.0f;
+    float ly = SCREEN_H - 9.0f;
     if (g_logo_tex) {
         int lw = vita2d_texture_get_width(g_logo_tex);
         int lh = vita2d_texture_get_height(g_logo_tex);
-        float target_h = 14.0f;
+        float target_h = 13.0f;
         float sc = (lh > 0) ? (target_h / (float)lh) : 0.14f;
-        vita2d_draw_texture_scale(g_logo_tex, cx - 22.0f - (lw * sc), ly - target_h * 0.5f, sc, sc);
+        vita2d_draw_texture_scale(g_logo_tex, cx - 26.0f - (lw * sc), ly - target_h * 0.5f, sc, sc);
     } else {
-        draw_circle_ring(cx - 14.0f, ly, 6.0f, 1.3f, COL_TEXT_WHITE);
+        draw_circle_ring(cx - 16.0f, ly, 5.5f, 1.3f, COL_TEXT_WHITE);
     }
     if (g_pgf) {
-        vita2d_pgf_draw_text(g_pgf, (int)(cx - 4.0f), (int)(ly + 2.0f), COL_TEXT_WHITE, 0.62f, "QUiK OS");
+        vita2d_pgf_draw_text(g_pgf, (int)(cx - 4.0f), (int)(ly + 3.0f), COL_TEXT_WHITE, 0.62f, "QUiK OS");
     }
 }
 
-/* Startbildschirm (960 x 544) */
+/* Startbildschirm */
 static void draw_home_screen(void) {
     const GameItem *active = &g_games[g_carousel_idx];
 
@@ -922,33 +938,37 @@ static void draw_home_screen(void) {
             );
         }
     }
-    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x06, 0x06, 0x08, 0x94));
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x06, 0x06, 0x08, 0x9A));
 
-    float badge_w = 164.0f, badge_h = 22.0f;
+    /* Badge oben ueber der Karte */
+    float badge_w = 166.0f, badge_h = 22.0f;
     float badge_x = SCREEN_W * 0.5f - badge_w * 0.5f;
-    float badge_y = 68.0f;
-    draw_round_box(badge_x, badge_y, badge_w, badge_h, 11.0f, RGBA8(0x0B, 0x0B, 0x0E, 0xEC), COL_BORDER_SUBTLE);
-    draw_circle_ring(badge_x + 14.0f, badge_y + 11.0f, 5.0f, 1.2f, COL_ACCENT_CORAL);
+    float badge_y = 62.0f;
+    draw_round_box(badge_x, badge_y, badge_w, badge_h, 11.0f, RGBA8(0x0D, 0x0D, 0x11, 0xF0), COL_BORDER_SUBTLE);
+    draw_circle_ring(badge_x + 14.0f, badge_y + 11.0f, 4.8f, 1.2f, COL_ACCENT_CORAL);
     if (g_pgf) {
-        vita2d_pgf_draw_text(g_pgf, (int)(badge_x + 25.0f), (int)(badge_y + 15.0f), COL_TEXT_WHITE, 0.64f, "ZUFiTZT GESPIELT");
+        vita2d_pgf_draw_text(g_pgf, (int)(badge_x + 25.0f), (int)(badge_y + 15.0f), COL_TEXT_WHITE, 0.62f, "Zuletzt Gespielt");
     }
 
     int prev_idx = (g_carousel_idx + 2) % 3;
     int next_idx = (g_carousel_idx + 1) % 3;
 
-    float side_w = 240.0f, side_h = 252.0f, side_y = 114.0f;
-    float left_x = 136.0f;
-    float right_x = SCREEN_W - 136.0f - side_w;
+    float side_w = 236.0f, side_h = 248.0f, side_y = 108.0f;
+    float left_x = 138.0f;
+    float right_x = SCREEN_W - 138.0f - side_w;
 
-    draw_game_artwork(&g_games[prev_idx], left_x, side_y, side_w, side_h, RGBA8(0xB0, 0xB0, 0xB8, 0x95), 1.05f);
-    draw_game_artwork(&g_games[next_idx], right_x, side_y, side_w, side_h, RGBA8(0xB0, 0xB0, 0xB8, 0x95), 1.05f);
+    draw_game_artwork(&g_games[prev_idx], left_x, side_y, side_w, side_h, 0, 1.0f);
+    draw_rect_outline(left_x, side_y, side_w, side_h, 1.2f, COL_BORDER_SUBTLE);
 
-    float mid_w = 276.0f, mid_h = 286.0f;
+    draw_game_artwork(&g_games[next_idx], right_x, side_y, side_w, side_h, 0, 1.0f);
+    draw_rect_outline(right_x, side_y, side_w, side_h, 1.2f, COL_BORDER_SUBTLE);
+
+    float mid_w = 272.0f, mid_h = 282.0f;
     float mid_x = SCREEN_W * 0.5f - mid_w * 0.5f;
-    float mid_y = 98.0f;
+    float mid_y = 92.0f;
 
-    draw_game_artwork(active, mid_x, mid_y, mid_w, mid_h, RGBA8(0xFF, 0xFF, 0xFF, 0xFF), 1.15f);
-    draw_round_box(mid_x, mid_y, mid_w, mid_h, 12.0f, RGBA8(0x00, 0x00, 0x00, 0x00), COL_BORDER_LIGHT);
+    draw_game_artwork(active, mid_x, mid_y, mid_w, mid_h, 0, 1.15f);
+    draw_rect_outline(mid_x, mid_y, mid_w, mid_h, 1.8f, COL_BORDER_LIGHT);
 
     if (g_pgf) {
         vita2d_pgf_draw_text(g_pgf, (int)(mid_x + 16.0f), (int)(mid_y + mid_h - 18.0f), COL_TEXT_WHITE, 1.10f, active->title);
@@ -960,7 +980,7 @@ static void draw_home_screen(void) {
     draw_filled_circle(play_cx, play_cy, play_r, COL_TEXT_WHITE);
     draw_play_triangle(play_cx, play_cy, play_r, COL_BG_BLACK);
 
-    float dot_y = SCREEN_H - 88.0f;
+    float dot_y = SCREEN_H - 86.0f;
     if (g_pgf) {
         vita2d_pgf_draw_text(g_pgf, (int)(SCREEN_W * 0.5f - 102.0f), (int)(dot_y + 4.0f), COL_TEXT_MUTED, 0.78f, "<");
         vita2d_pgf_draw_text(g_pgf, (int)(SCREEN_W * 0.5f + 94.0f), (int)(dot_y + 4.0f), COL_TEXT_MUTED, 0.78f, ">");
@@ -975,24 +995,27 @@ static void draw_home_screen(void) {
     }
 }
 
-/* Library-Ansicht (960 x 544) */
+/* Library-Ansicht */
 static void draw_library_screen(void) {
     vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, COL_BG_BLACK);
 
-    float back_x = 28.0f, back_y = 66.0f, back_r = 13.0f;
+    /* Zurueck-Pfeil */
+    float back_x = 28.0f, back_y = 58.0f, back_r = 12.0f;
     draw_filled_circle(back_x + back_r, back_y + back_r, back_r, COL_SURFACE_CHIP);
     draw_circle_ring(back_x + back_r, back_y + back_r, back_r, 1.2f, COL_BORDER_SUBTLE);
     if (g_pgf) {
-        vita2d_pgf_draw_text(g_pgf, (int)(back_x + back_r - 3.5f), (int)(back_y + back_r + 4.0f), COL_TEXT_WHITE, 0.76f, "<");
+        vita2d_pgf_draw_text(g_pgf, (int)(back_x + back_r - 3.5f), (int)(back_y + back_r + 4.0f), COL_TEXT_WHITE, 0.74f, "<");
     }
 
+    /* Titel "Library" */
     if (g_pgf) {
-        vita2d_pgf_draw_text(g_pgf, 28, 124, COL_TEXT_WHITE, 1.72f, "Library");
+        vita2d_pgf_draw_text(g_pgf, 28, 114, COL_TEXT_WHITE, 1.55f, "Library");
     }
 
+    /* Grid-Umschalter rechts */
     float sel_w = 88.0f, sel_h = 28.0f;
     float sel_x = SCREEN_W - 28.0f - sel_w;
-    float sel_y = 98.0f;
+    float sel_y = 90.0f;
     unsigned int sel_border = (g_lib_zone == 2) ? COL_ACCENT_CORAL : COL_BORDER_SUBTLE;
     draw_round_box(sel_x, sel_y, sel_w, sel_h, 14.0f, COL_SURFACE_CARD, sel_border);
     draw_filter_glyph(FILTER_ALL, sel_x + 15.0f, sel_y + sel_h * 0.5f, COL_TEXT_MUTED);
@@ -1000,10 +1023,11 @@ static void draw_library_screen(void) {
         vita2d_pgf_draw_text(g_pgf, (int)(sel_x + 28.0f), (int)(sel_y + 18.0f), COL_TEXT_WHITE, 0.76f, grid_label(g_grid_mode));
     }
 
-    vita2d_draw_rectangle(28.0f, 136.0f, SCREEN_W - 56.0f, 1.0f, COL_BORDER_SUBTLE);
+    vita2d_draw_rectangle(28.0f, 126.0f, SCREEN_W - 56.0f, 1.0f, COL_BORDER_SUBTLE);
 
-    float fy = 160.0f;
-    float fr = 12.0f;
+    /* Filter-Icons + Zaehler */
+    float fy = 148.0f;
+    float fr = 11.5f;
     for (int f = 0; f < FILTER_COUNT; f++) {
         float fx = 28.0f + fr + f * 30.0f;
         bool active = (g_filter == (GameFilter)f);
@@ -1024,11 +1048,12 @@ static void draw_library_screen(void) {
                             COL_TEXT_MUTED, 0.72f, count_buf);
     }
 
+    /* Kartenraster */
     int cols = grid_cols(g_grid_mode);
     float pad_x = 28.0f;
     float gap = grid_gap(g_grid_mode);
-    float grid_top = 186.0f;
-    float grid_bottom = SCREEN_H - 42.0f;
+    float grid_top = 172.0f;
+    float grid_bottom = SCREEN_H - 52.0f;
     float avail_w = SCREEN_W - 2.0f * pad_x - (cols - 1) * gap;
     float card_w = avail_w / cols;
     float card_h = grid_card_height(g_grid_mode);
@@ -1046,20 +1071,20 @@ static void draw_library_screen(void) {
         const GameItem *g = &g_games[indices[i]];
         bool focused = (g_lib_zone == 1 && g_lib_focus_idx == i);
 
-        float emb_sc = (cols == 5) ? 1.05f : (cols == 3 ? 1.45f : 1.75f);
-        draw_game_artwork(g, cx, cy, card_w, card_h, RGBA8(0xFF, 0xFF, 0xFF, 0xFF), emb_sc);
+        float emb_sc = (cols == 5) ? 1.0f : (cols == 3 ? 1.35f : 1.65f);
+        draw_game_artwork(g, cx, cy, card_w, card_h, 0, emb_sc);
 
-        unsigned int border = focused ? COL_ACCENT_CORAL : (g->favorite ? RGBA8(0xFF, 0x9A, 0x8E, 0x70) : 0);
-        draw_round_box(cx, cy, card_w, card_h, 10.0f, RGBA8(0x00, 0x00, 0x00, 0x00), border);
+        unsigned int border = focused ? COL_ACCENT_CORAL : (g->favorite ? RGBA8(0xFF, 0x9A, 0x8E, 0x70) : COL_BORDER_SUBTLE);
+        draw_rect_outline(cx, cy, card_w, card_h, focused ? 2.0f : 1.0f, border);
 
-        float hr = (cols == 5) ? 10.5f : 12.5f;
+        float hr = (cols == 5) ? 10.0f : 12.0f;
         float hcx = cx + card_w - hr - 8.0f;
         float hcy = cy + hr + 8.0f;
         draw_filled_circle(hcx, hcy, hr, RGBA8(0x0A, 0x0A, 0x0D, 0xE0));
         draw_heart_icon(hcx, hcy, hr * 1.15f, g->favorite, g->favorite ? COL_TEXT_WHITE : COL_TEXT_MUTED);
 
         if (g_pgf) {
-            float tscale = (cols == 5) ? 0.78f : (cols == 3 ? 0.98f : 1.12f);
+            float tscale = (cols == 5) ? 0.76f : (cols == 3 ? 0.94f : 1.08f);
             vita2d_pgf_draw_text(g_pgf, (int)(cx + 10.0f), (int)(cy + card_h - 10.0f), COL_TEXT_WHITE, tscale, g->title);
         }
     }
@@ -1069,7 +1094,7 @@ static void draw_library_screen(void) {
 
 /* Profil-Dropdown */
 static void draw_profile_menu(void) {
-    float mx = 28.0f, my = 56.0f, mw = 164.0f, mh = 132.0f;
+    float mx = 28.0f, my = 54.0f, mw = 164.0f, mh = 132.0f;
     draw_round_box(mx, my, mw, mh, 10.0f, COL_SURFACE_DARK, COL_BORDER_SUBTLE);
 
     for (int i = 0; i < MAX_PROFILES; i++) {
@@ -1096,7 +1121,7 @@ static void draw_profile_menu(void) {
 static void draw_apps_drawer(void) {
     float dw = 38.0f, dh = 224.0f;
     float dx = SCREEN_W - 28.0f - dw;
-    float dy = 56.0f;
+    float dy = 54.0f;
     draw_round_box(dx, dy, dw, dh, 18.0f, COL_SURFACE_DARK, COL_BORDER_SUBTLE);
 
     for (int i = 0; i < MAX_APPS; i++) {
@@ -1114,7 +1139,7 @@ static void draw_apps_drawer(void) {
 /* Spiel-Detail-Dialog */
 static void draw_game_detail_modal(void) {
     const GameItem *g = &g_games[g_detail_game_idx];
-    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x00, 0x00, 0x00, 0xB0));
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x00, 0x00, 0x00, 0xB8));
 
     float dw = 380.0f, dh = 292.0f;
     float dx = (SCREEN_W - dw) * 0.5f;
@@ -1128,27 +1153,27 @@ static void draw_game_detail_modal(void) {
     draw_circle_ring(dx + dw - 30.0f, dy + 30.0f, 11.0f, 1.2f, COL_BORDER_SUBTLE);
     if (g_pgf) {
         vita2d_pgf_draw_text(g_pgf, (int)(dx + dw - 34.0f), (int)(dy + 34.0f), COL_TEXT_MUTED, 0.76f, "x");
-        vita2d_pgf_draw_text(g_pgf, (int)(dx + 20.0f), (int)(dy + 70.0f), COL_TEXT_WHITE, 1.30f, g->title);
+        vita2d_pgf_draw_text(g_pgf, (int)(dx + 20.0f), (int)(dy + 70.0f), COL_TEXT_WHITE, 1.25f, g->title);
     }
 
-    float bx = dx + 20.0f, by = dy + 86.0f, bw = dw - 40.0f, bh = 112.0f;
-    draw_game_artwork(g, bx, by, bw, bh, RGBA8(0xFF, 0xFF, 0xFF, 0xFF), 1.45f);
-    draw_round_box(bx, by, bw, bh, 8.0f, RGBA8(0x00, 0x00, 0x00, 0x00), COL_BORDER_SUBTLE);
+    float bx = dx + 20.0f, by = dy + 84.0f, bw = dw - 40.0f, bh = 104.0f;
+    draw_game_artwork(g, bx, by, bw, bh, 0, 1.35f);
+    draw_rect_outline(bx, by, bw, bh, 1.2f, COL_BORDER_SUBTLE);
 
     if (g_pgf) {
-        vita2d_pgf_draw_text(g_pgf, (int)(dx + 20.0f), (int)(dy + 216.0f),
+        vita2d_pgf_draw_text(g_pgf, (int)(dx + 20.0f), (int)(dy + 208.0f),
                             COL_TEXT_MUTED, 0.68f,
                             "Demo: Markiert den Titel als gespielt.");
     }
 
-    float p_cx = dx + 36.0f, p_cy = dy + 254.0f, r = 14.0f;
+    float p_cx = dx + 36.0f, p_cy = dy + 252.0f, r = 14.0f;
     draw_filled_circle(p_cx, p_cy, r, COL_TEXT_WHITE);
     draw_play_triangle(p_cx, p_cy, r, COL_BG_BLACK);
     if (g_detail_focus == 0) {
         draw_circle_ring(p_cx, p_cy, r + 3.5f, 1.5f, COL_ACCENT_CORAL);
     }
 
-    float h_cx = dx + 76.0f, h_cy = dy + 254.0f;
+    float h_cx = dx + 76.0f, h_cy = dy + 252.0f;
     draw_filled_circle(h_cx, h_cy, r, COL_SURFACE_CHIP);
     draw_circle_ring(h_cx, h_cy, r, g_detail_focus == 1 ? 1.6f : 1.2f,
                      g_detail_focus == 1 ? COL_ACCENT_CORAL : COL_BORDER_SUBTLE);
@@ -1157,7 +1182,7 @@ static void draw_game_detail_modal(void) {
 
 /* Profil bearbeiten Dialog */
 static void draw_profile_edit_modal(void) {
-    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x00, 0x00, 0x00, 0xB0));
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x00, 0x00, 0x00, 0xB8));
 
     float dw = 380.0f, dh = 336.0f;
     float dx = (SCREEN_W - dw) * 0.5f;
@@ -1171,7 +1196,7 @@ static void draw_profile_edit_modal(void) {
     draw_circle_ring(dx + dw - 30.0f, dy + 30.0f, 11.0f, 1.2f, COL_BORDER_SUBTLE);
     if (g_pgf) {
         vita2d_pgf_draw_text(g_pgf, (int)(dx + dw - 34.0f), (int)(dy + 34.0f), COL_TEXT_MUTED, 0.76f, "x");
-        vita2d_pgf_draw_text(g_pgf, (int)(dx + 20.0f), (int)(dy + 70.0f), COL_TEXT_WHITE, 1.30f, "Profil bearbeiten");
+        vita2d_pgf_draw_text(g_pgf, (int)(dx + 20.0f), (int)(dy + 70.0f), COL_TEXT_WHITE, 1.25f, "Profil bearbeiten");
     }
 
     float vx = dx + 20.0f, vy = dy + 86.0f, vw = dw - 40.0f, vh = 58.0f;
@@ -1230,7 +1255,7 @@ static void draw_profile_edit_modal(void) {
 
 /* Einstellungen-Dialog */
 static void draw_settings_modal(void) {
-    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x00, 0x00, 0x00, 0xB0));
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x00, 0x00, 0x00, 0xB8));
 
     float dw = 360.0f, dh = 194.0f;
     float dx = (SCREEN_W - dw) * 0.5f;
@@ -1279,7 +1304,7 @@ static void draw_settings_modal(void) {
 /* Info-Karte fuer Konsolen-Apps */
 static void draw_app_info_modal(void) {
     const ConsoleAppItem *app = &g_apps[g_apps_focus_idx];
-    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x00, 0x00, 0x00, 0xB0));
+    vita2d_draw_rectangle(0, 0, SCREEN_W, SCREEN_H, RGBA8(0x00, 0x00, 0x00, 0xB8));
 
     float dw = 340.0f, dh = 142.0f;
     float dx = (SCREEN_W - dw) * 0.5f;
@@ -1325,7 +1350,6 @@ static void handle_input(void) {
     if (g_stick_cooldown_y > 0) g_stick_cooldown_y--;
     if (g_tap_cooldown > 0) g_tap_cooldown--;
 
-    /* Kombinierte Stick-Achsen (Linker + Rechter Analog-Stick) */
     int dx_left  = (int)pad.lx - STICK_CENTER;
     int dy_left  = (int)pad.ly - STICK_CENTER;
     int dx_right = (int)pad.rx - STICK_CENTER;
@@ -1358,7 +1382,6 @@ static void handle_input(void) {
     unsigned int pressed = raw_pressed | dir_mask;
     g_pad_prev = pad;
 
-    /* Front-Touch (Vita-Panel 1920x1088 -> 960x544) */
     SceTouchData touch;
     sceTouchPeek(SCE_TOUCH_PORT_FRONT, &touch, 1);
     bool touch_now = (touch.reportNum > 0);
@@ -1400,7 +1423,6 @@ static void handle_input(void) {
     }
     g_touch_down_prev = touch_now;
 
-    /* Boot-Screen */
     if (g_screen == SCREEN_BOOT) {
         g_boot_frames++;
         if (g_boot_frames >= BOOT_DURATION_FRAMES ||
@@ -1412,7 +1434,6 @@ static void handle_input(void) {
         return;
     }
 
-    /* Kopfzeilen-Touch (Profil links, Apps rechts) */
     if (tapped && g_modal == MODAL_NONE) {
         if (point_in_rect(tx, ty, 18.0f, 10.0f, 64.0f, 44.0f)) {
             g_apps_drawer_open = false;
@@ -1428,10 +1449,9 @@ static void handle_input(void) {
         }
     }
 
-    /* Profil-Menue */
     if (g_profile_menu_open) {
         if (tapped) {
-            float mx = 28.0f, my = 56.0f, mw = 164.0f;
+            float mx = 28.0f, my = 54.0f, mw = 164.0f;
             for (int i = 0; i < MAX_PROFILES; i++) {
                 float ry = my + 8.0f + i * 28.0f;
                 if (point_in_rect(tx, ty, mx + 6.0f, ry, mw - 12.0f, 24.0f)) {
@@ -1470,10 +1490,9 @@ static void handle_input(void) {
         return;
     }
 
-    /* Apps-Leiste */
     if (g_apps_drawer_open) {
         if (tapped) {
-            float dw = 38.0f, dx = SCREEN_W - 28.0f - dw, dy = 56.0f;
+            float dw = 38.0f, dx = SCREEN_W - 28.0f - dw, dy = 54.0f;
             for (int i = 0; i < MAX_APPS; i++) {
                 float cy = dy + 17.0f + i * 30.0f;
                 if (point_in_rect(tx, ty, dx, cy - 14.0f, dw, 28.0f)) {
@@ -1514,7 +1533,6 @@ static void handle_input(void) {
         return;
     }
 
-    /* Modale Dialoge */
     if (g_modal != MODAL_NONE) {
         if (g_modal == MODAL_GAME_DETAIL) {
             float dw = 380.0f, dh = 292.0f;
@@ -1526,14 +1544,14 @@ static void handle_input(void) {
                     g_modal = MODAL_NONE;
                     return;
                 }
-                if (point_in_rect(tx, ty, dx + 20.0f, dy + 238.0f, 32.0f, 32.0f)) {
+                if (point_in_rect(tx, ty, dx + 20.0f, dy + 236.0f, 32.0f, 32.0f)) {
                     g_games[g_detail_game_idx].played = true;
                     g_modal = MODAL_NONE;
                     play_ui_cue();
                     show_toast("Als gespielt markiert.");
                     return;
                 }
-                if (point_in_rect(tx, ty, dx + 60.0f, dy + 238.0f, 32.0f, 32.0f)) {
+                if (point_in_rect(tx, ty, dx + 60.0f, dy + 236.0f, 32.0f, 32.0f)) {
                     g_games[g_detail_game_idx].favorite = !g_games[g_detail_game_idx].favorite;
                     play_ui_cue();
                     show_toast(g_games[g_detail_game_idx].favorite ? "Zu Favoriten hinzugefuegt." : "Aus Favoriten entfernt.");
@@ -1688,7 +1706,6 @@ static void handle_input(void) {
         return;
     }
 
-    /* Hauptansichten: Home und Library */
     if (g_screen == SCREEN_HOME) {
         if (swipe_left) {
             g_carousel_idx = (g_carousel_idx + 1) % 3;
@@ -1701,9 +1718,9 @@ static void handle_input(void) {
             return;
         }
         if (tapped) {
-            float mid_w = 276.0f, mid_h = 286.0f;
+            float mid_w = 272.0f, mid_h = 282.0f;
             float mid_x = SCREEN_W * 0.5f - mid_w * 0.5f;
-            float mid_y = 98.0f;
+            float mid_y = 92.0f;
 
             if (point_in_rect(tx, ty, mid_x, mid_y, mid_w, mid_h)) {
                 g_detail_game_idx = g_carousel_idx;
@@ -1766,12 +1783,12 @@ static void handle_input(void) {
         int cols = grid_cols(g_grid_mode);
 
         if (tapped) {
-            if (point_in_rect(tx, ty, 24.0f, 62.0f, 34.0f, 34.0f)) {
+            if (point_in_rect(tx, ty, 24.0f, 54.0f, 34.0f, 34.0f)) {
                 g_screen = SCREEN_HOME;
                 play_ui_cue();
                 return;
             }
-            if (point_in_rect(tx, ty, SCREEN_W - 122.0f, 94.0f, 98.0f, 36.0f)) {
+            if (point_in_rect(tx, ty, SCREEN_W - 122.0f, 86.0f, 98.0f, 36.0f)) {
                 g_grid_mode = (GridMode)((g_grid_mode + 1) % GRID_COUNT);
                 g_lib_focus_idx = 0;
                 g_lib_scroll_y = 0.0f;
@@ -1779,8 +1796,8 @@ static void handle_input(void) {
                 return;
             }
             for (int f = 0; f < FILTER_COUNT; f++) {
-                float fx = 28.0f + 12.0f + f * 30.0f;
-                if (point_in_rect(tx, ty, fx - 14.0f, 146.0f, 28.0f, 28.0f)) {
+                float fx = 28.0f + 11.5f + f * 30.0f;
+                if (point_in_rect(tx, ty, fx - 14.0f, 136.0f, 28.0f, 28.0f)) {
                     g_filter = (GameFilter)f;
                     g_lib_zone = 1;
                     g_lib_focus_idx = 0;
@@ -1791,8 +1808,8 @@ static void handle_input(void) {
             }
             float pad_x = 28.0f;
             float gap = grid_gap(g_grid_mode);
-            float grid_top = 186.0f;
-            float grid_bottom = SCREEN_H - 42.0f;
+            float grid_top = 172.0f;
+            float grid_bottom = SCREEN_H - 52.0f;
             float avail_w = SCREEN_W - 2.0f * pad_x - (cols - 1) * gap;
             float card_w = avail_w / cols;
             float card_h = grid_card_height(g_grid_mode);
@@ -1880,22 +1897,22 @@ static void handle_input(void) {
 
                 if (pressed & SCE_CTRL_LEFT) {
                     g_lib_focus_idx = (g_lib_focus_idx + count - 1) % count;
-                    g_lib_scroll_y = (g_lib_focus_idx / cols) * (card_h + gap) - 40.0f;
+                    g_lib_scroll_y = (g_lib_focus_idx / cols) * (card_h + gap) - 24.0f;
                     clamp_library_scroll(count);
                 } else if (pressed & SCE_CTRL_RIGHT) {
                     g_lib_focus_idx = (g_lib_focus_idx + 1) % count;
-                    g_lib_scroll_y = (g_lib_focus_idx / cols) * (card_h + gap) - 40.0f;
+                    g_lib_scroll_y = (g_lib_focus_idx / cols) * (card_h + gap) - 24.0f;
                     clamp_library_scroll(count);
                 } else if (pressed & SCE_CTRL_DOWN) {
                     if (g_lib_focus_idx + cols < count) {
                         g_lib_focus_idx += cols;
-                        g_lib_scroll_y = (g_lib_focus_idx / cols) * (card_h + gap) - 40.0f;
+                        g_lib_scroll_y = (g_lib_focus_idx / cols) * (card_h + gap) - 24.0f;
                         clamp_library_scroll(count);
                     }
                 } else if (pressed & SCE_CTRL_UP) {
                     if (g_lib_focus_idx - cols >= 0) {
                         g_lib_focus_idx -= cols;
-                        g_lib_scroll_y = (g_lib_focus_idx / cols) * (card_h + gap) - 40.0f;
+                        g_lib_scroll_y = (g_lib_focus_idx / cols) * (card_h + gap) - 24.0f;
                         clamp_library_scroll(count);
                     } else {
                         g_lib_zone = 0;
