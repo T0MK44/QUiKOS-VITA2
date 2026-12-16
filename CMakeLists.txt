@@ -27,7 +27,7 @@ target_link_libraries(QUiKOS_Vita
   SceSharedFb_stub
   SceAppMgr_stub
   SceCommonDialog_stub
-  SceFont_stub
+  ScePgf_stub
   SceCtrl_stub
   SceTouch_stub
   ScePower_stub
