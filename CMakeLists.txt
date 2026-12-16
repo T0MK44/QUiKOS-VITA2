@@ -24,6 +24,10 @@ add_executable(QUiKOS_Vita
 
 target_link_libraries(QUiKOS_Vita
   vita2d
+  SceSharedFb_stub
+  SceAppMgr_stub
+  SceCommonDialog_stub
+  SceFont_stub
   SceCtrl_stub
   SceTouch_stub
   ScePower_stub
