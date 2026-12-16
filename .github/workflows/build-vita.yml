@@ -40,7 +40,8 @@ jobs:
                 echo "<livearea><livearea-background><image>bg.png</image></livearea-background></livearea>" > sce_sys/livearea/contents/template.xml
               fi
 
-              cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.cmake"
+              rm -rf build
+              cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
               cmake --build build --parallel
             '
 
