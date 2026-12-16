@@ -24,12 +24,15 @@ jobs:
             vitasdk/vitasdk:latest \
             sh -lc '
               set -e
+
               vdpm install libvita2d
 
               mkdir -p sce_sys/livearea/contents
 
+              # Fehlende LiveArea-Dateien erstellen
               if [ ! -f sce_sys/livearea/contents/bg.png ]; then
-                echo "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL6WQAAAABJRU5ErkJggg==" | base64 -d > sce_sys/livearea/contents/bg.png
+                echo "FEHLER: bg.png fehlt!"
+                exit 1
               fi
 
               if [ ! -f sce_sys/livearea/contents/startup.png ]; then
@@ -40,8 +43,19 @@ jobs:
                 echo "<livearea><livearea-background><image>bg.png</image></livearea-background></livearea>" > sce_sys/livearea/contents/template.xml
               fi
 
+              # pic0.png automatisch erstellen
+              convert sce_sys/livearea/contents/bg.png \
+                -resize 960x544^ \
+                -gravity center \
+                -extent 960x544 \
+                PNG24:sce_sys/pic0.png
+
+              # Projekt neu konfigurieren und kompilieren
               rm -rf build
-              cmake -S . -B build -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+
+              cmake -S . -B build \
+                -DCMAKE_TOOLCHAIN_FILE="$VITASDK/share/vita.toolchain.cmake"
+
               cmake --build build --parallel
             '
 
