@@ -13,6 +13,10 @@
 #include <stdlib.h>
 #include <string.h>
 
+#ifndef SCE_GXM_TRIANGLES
+#define SCE_GXM_TRIANGLES SCE_GXM_PRIMITIVE_TRIANGLES
+#endif
+
 #define SCREEN_W 960.0f
 #define SCREEN_H 544.0f
 #define MAX_GAMES 10
@@ -408,7 +412,10 @@ static void save_profile_edit(void) {
 
 /* Zeichenhilfen */
 static void draw_filled_triangle(float x0, float y0, float x1, float y1, float x2, float y2, unsigned int col) {
-    vita2d_color_vertex *verts = (vita2d_color_vertex *)vita2d_pool_memalign(3 * sizeof(vita2d_color_vertex), sizeof(vita2d_color_vertex));
+    vita2d_color_vertex *verts = (vita2d_color_vertex *)vita2d_pool_memalign(
+        3 * sizeof(vita2d_color_vertex),
+        sizeof(vita2d_color_vertex)
+    );
     if (!verts) return;
     verts[0].x = x0; verts[0].y = y0; verts[0].z = 0.5f; verts[0].color = col;
     verts[1].x = x1; verts[1].y = y1; verts[1].z = 0.5f; verts[1].color = col;
