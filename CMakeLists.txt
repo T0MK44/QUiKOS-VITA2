@@ -28,10 +28,10 @@ target_link_libraries(QUiKOS_Vita
   SceTouch_stub
   ScePower_stub
   SceRtc_stub
+  SceProcessmgr_stub
   SceDisplay_stub
   SceGxm_stub
   SceSysmodule_stub
-  SceKernel_stub
   png
   z
   m
